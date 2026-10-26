@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package ledger.v1;
+
+option go_package = "github.com/luke-h1/ledger/apps/gen/go/ledger/v1;ledgerv1";
+
+// EventEnvelope is the JSON document published to Kafka.
+// event_id is the dedupe key for every consumer.
+message EventEnvelope {
+  string event_id = 1;
+  string type = 2;
+  string user_id = 3;
+  string occurred_at = 4;
+  string aggregate_id = 5;
+  int64 aggregate_version = 6;
+  string payload_json = 7;
+}
