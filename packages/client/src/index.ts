@@ -1,5 +1,5 @@
 export type RequestDeps = {
-  fetch?: typeof fetch;
+  fetch?: (input: string, init: RequestInit) => Response | Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
 };
 
