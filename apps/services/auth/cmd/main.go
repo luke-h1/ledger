@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"net/rpc"
 	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	ledgerv1 "github.com/luke-h1/ledger/apps/gen/go/ledger/v1"
 	"github.com/luke-h1/ledger/apps/services/auth/internal/authn"
+	"github.com/luke-h1/ledger/apps/services/auth/internal/lockout"
+	"github.com/luke-h1/ledger/apps/services/auth/internal/rpc"
 	"github.com/luke-h1/ledger/apps/services/auth/internal/store"
 	"github.com/luke-h1/ledger/packages/common/bootstrap"
 	"github.com/luke-h1/ledger/packages/common/cache"
@@ -58,7 +59,7 @@ func main() {
 		})
 
 		if err != nil {
-			slog.Warn("jwks cache", err, err.Error())
+			slog.Warn("jwks cache", "err", err.Error())
 			return issuer.JWKS()
 		}
 		return body

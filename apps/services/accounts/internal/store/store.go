@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/luke-h1/ledger-internal/packages/common/ids"
-	"github.com/luke-h1/ledger-internal/services/accounts/internal/model"
+	"github.com/luke-h1/ledger/apps/services/accounts/internal/model"
+	"github.com/luke-h1/ledger/packages/common/ids"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -38,7 +38,7 @@ func (g *Gorm) EnsureProfile(ctx context.Context, userID uuid.UUID, email, displ
 			UserID:          userID,
 			AssetID:         assetID,
 			Address:         ids.DepositAddress(assetID, userID.String()),
-			LedgerAccountID: uuid.UUID(ids.UserAssetAccount(userID.String(), assetID)),
+			LedgerAccountID: ids.UserAssetAccount(userID.String(), assetID),
 		}
 
 		err := g.db.WithContext(ctx).Clauses(clause.OnConflict{

@@ -6,12 +6,12 @@ import (
 	"os"
 
 	ledgerv1 "github.com/luke-h1/ledger/apps/gen/go/ledger/v1"
+	"github.com/luke-h1/ledger/apps/services/accounts/internal/rpc"
+	"github.com/luke-h1/ledger/apps/services/accounts/internal/store"
 	"github.com/luke-h1/ledger/packages/common/bootstrap"
 	"github.com/luke-h1/ledger/packages/common/config"
 	"github.com/luke-h1/ledger/packages/common/db"
 	"github.com/luke-h1/ledger/packages/common/grpcx"
-	"github.com/luke-h1/ledger/packages/services/accounts/internal/rpc"
-	"github.com/luke-h1/ledger/packages/services/accounts/internal/store"
 )
 
 func main() {

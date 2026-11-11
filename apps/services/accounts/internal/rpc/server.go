@@ -3,11 +3,11 @@ package rpc
 import (
 	"context"
 	"errors"
-	"uuid"
 
-	"github.com/luke-h1/ledger-internal/services/accounts/internal/store"
+	"github.com/google/uuid"
 	ledgerv1 "github.com/luke-h1/ledger/apps/gen/go/ledger/v1"
-	"github.com/luke-h1/ledger/packages/services/accounts/internal/model"
+	"github.com/luke-h1/ledger/apps/services/accounts/internal/model"
+	"github.com/luke-h1/ledger/apps/services/accounts/internal/store"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
