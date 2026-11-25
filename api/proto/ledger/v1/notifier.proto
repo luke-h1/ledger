@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package ledger.v1;
+
+option go_package = "github.com/luke-h1/ledger/gen/go/ledger/v1;ledgerv1";
+
+service NotifierService {
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+}
+
+message UserEvent {
+  string id = 1;
+  string user_id = 2;
+  int64 sequence = 3;
+  string type = 4;
+  string payload_json = 5;
+  string created_at = 6;
+}
+
+message ListEventsRequest {
+  string user_id = 1;
+  string cursor = 2;
+  int32 limit = 3;
+  int64 since_sequence = 4;
+}
+
+message ListEventsResponse {
+  repeated UserEvent events = 1;
+  string next_cursor = 2;
+  bool has_more = 3;
+}
+
+message RegisterDeviceRequest {
+  string user_id = 1;
+  string platform = 2;
+  string token = 3;
+}
+
+message RegisterDeviceResponse {
+  string id = 1;
+}

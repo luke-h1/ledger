@@ -1,0 +1,378 @@
+name: ledger
+
+x-env: &env
+  DATABASE_URL: postgres://ledger:ledger@pgbouncer:6432/ledger?sslmode=disable
+  DATABASE_REPLICA_URL: postgres://ledger:ledger@pgbouncer:6432/ledger_replica?sslmode=disable
+  REDIS_ADDR: redis-1:7000,redis-2:7001,redis-3:7002
+  JWKS_URL: http://auth:8081/.well-known/jwks.json
+  AUTH_GRPC_ADDR: auth:9091
+  ACCOUNTS_GRPC_ADDR: accounts:9092
+  LEDGER_GRPC_ADDR: ledger:9093
+  PRICES_GRPC_ADDR: prices:9094
+  CHAINSIM_GRPC_ADDR: chainsim:9095
+  CHAINWATCHER_GRPC_ADDR: chainwatcher:9096
+  WITHDRAWALS_GRPC_ADDR: withdrawals:9097
+  NOTIFIER_GRPC_ADDR: notifier:9098
+  DOCUMENTS_GRPC_ADDR: documents:9099
+  KAFKA_BROKERS: kafka:9092
+  MINIO_ENDPOINT: minio:9000
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+x-app: &app
+  profiles: [apps]
+  env_file: ../../.env
+  restart: unless-stopped
+  stop_grace_period: 15s
+  healthcheck:
+    test: ['CMD', '/healthcheck']
+    interval: 3s
+    timeout: 3s
+    start_period: 5s
+    retries: 20
+  depends_on: &core
+    pgbouncer: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+    redis-cluster-init: { condition: service_completed_successfully }
+
+x-redis-node: &redis-node
+  image: redis:7-alpine
+  profiles: [core]
+  command:
+    - sh
+    - -c
+    - exec docker-entrypoint.sh redis-server --port "$$REDIS_PORT" --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+  healthcheck:
+    test: ['CMD-SHELL', 'redis-cli -p $${REDIS_PORT} ping']
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    profiles: [core]
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: ledger
+    ports: ['5432:5432']
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ../postgres/primary/init-replication.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ledger -d ledger']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: ledger/migrate:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: migrate }
+    profiles: [core]
+    environment:
+      MIGRATE_DATABASE_URL: postgres://ledger:ledger@postgres:5432/ledger?sslmode=disable
+      MIGRATIONS_DIR: /migrations
+    volumes:
+      - ../postgres/migrations:/migrations:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.1-p0
+    profiles: [core]
+    volumes:
+      - ../pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ../pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    ports: ['6432:6432']
+    depends_on:
+      postgres: { condition: service_healthy }
+      postgres-replica: { condition: service_healthy }
+    healthcheck:
+      test:
+        ['CMD', 'pg_isready', '-h', '127.0.0.1', '-p', '6432', '-d', 'ledger']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgres-replica:
+    image: postgres:18-alpine
+    profiles: [core]
+    user: postgres
+    entrypoint: ['/replica-entrypoint.sh']
+    environment:
+      PGDATA: /var/lib/postgresql/18/docker
+    ports: ['5433:5432']
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql
+      - ../postgres/replica/entrypoint.sh:/replica-entrypoint.sh:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "psql -U ledger -d ledger -tAc 'SELECT pg_is_in_recovery()' | grep -q t",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  redis-1:
+    <<: *redis-node
+    environment: { REDIS_PORT: '7000' }
+    ports: ['7000:7000']
+
+  redis-2:
+    <<: *redis-node
+    environment: { REDIS_PORT: '7001' }
+    ports: ['7001:7001']
+
+  redis-3:
+    <<: *redis-node
+    environment: { REDIS_PORT: '7002' }
+    ports: ['7002:7002']
+
+  redis-4:
+    <<: *redis-node
+    environment: { REDIS_PORT: '7003' }
+    ports: ['7003:7003']
+
+  redis-5:
+    <<: *redis-node
+    environment: { REDIS_PORT: '7004' }
+    ports: ['7004:7004']
+
+  redis-6:
+    <<: *redis-node
+    environment: { REDIS_PORT: '7005' }
+    ports: ['7005:7005']
+
+  redis-cluster-init:
+    image: redis:7-alpine
+    profiles: [core]
+    entrypoint: ['/redis-cluster-init.sh']
+    volumes:
+      - ./redis-cluster-init.sh:/redis-cluster-init.sh:ro
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+      redis-3: { condition: service_healthy }
+      redis-4: { condition: service_healthy }
+      redis-5: { condition: service_healthy }
+      redis-6: { condition: service_healthy }
+
+  # minio/minio and quay.io/minio/minio are no longer anonymously pullable.
+  minio:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    profiles: [apps]
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports: ['9000:9000', '9001:9001']
+    volumes: [minio_data:/data]
+
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: [apps]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,HOST://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:19092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    ports: ['19092:19092']
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1',
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  auth:
+    <<: *app
+    image: ledger/auth:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: auth }
+    environment: { <<: *env, HTTP_ADDR: ':8081', GRPC_ADDR: ':9091' }
+    ports: ['8081:8081', '9091:9091']
+
+  accounts:
+    <<: *app
+    image: ledger/accounts:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: accounts }
+    environment: { <<: *env, HTTP_ADDR: ':8082', GRPC_ADDR: ':9092' }
+    ports: ['8082:8082', '9092:9092']
+
+  ledger:
+    <<: *app
+    image: ledger/ledger:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: ledger }
+    environment: { <<: *env, HTTP_ADDR: ':8083', GRPC_ADDR: ':9093' }
+    ports: ['8083:8083', '9093:9093']
+    depends_on:
+      <<: *core
+      postgres-replica: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  prices:
+    <<: *app
+    image: ledger/prices:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: prices }
+    environment: { <<: *env, HTTP_ADDR: ':8084', GRPC_ADDR: ':9094' }
+    ports: ['8084:8084', '9094:9094']
+
+  chainsim:
+    <<: *app
+    image: ledger/chainsim:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: chainsim }
+    environment: { <<: *env, HTTP_ADDR: ':8085', GRPC_ADDR: ':9095' }
+    ports: ['8085:8085', '9095:9095']
+
+  chainwatcher:
+    <<: *app
+    image: ledger/chainwatcher:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: chainwatcher }
+    environment: { <<: *env, HTTP_ADDR: ':8086', GRPC_ADDR: ':9096' }
+    ports: ['8086:8086', '9096:9096']
+    depends_on:
+      <<: *core
+      chainsim: { condition: service_healthy }
+      ledger: { condition: service_healthy }
+
+  withdrawals:
+    <<: *app
+    image: ledger/withdrawals:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: withdrawals }
+    environment: { <<: *env, HTTP_ADDR: ':8087', GRPC_ADDR: ':9097' }
+    ports: ['8087:8087', '9097:9097']
+
+  notifier:
+    <<: *app
+    image: ledger/notifier:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: notifier }
+    environment: { <<: *env, HTTP_ADDR: ':8088', GRPC_ADDR: ':9098' }
+    ports: ['8088:8088', '9098:9098']
+    depends_on:
+      <<: *core
+      kafka: { condition: service_healthy }
+
+  documents:
+    <<: *app
+    image: ledger/documents:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: documents }
+    environment: { <<: *env, HTTP_ADDR: ':8089', GRPC_ADDR: ':9099' }
+    ports: ['8089:8089', '9099:9099']
+    depends_on:
+      <<: *core
+      minio: { condition: service_started }
+
+  gateway:
+    <<: *app
+    image: ledger/gateway:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      args: { SERVICE: gateway }
+    environment: { <<: *env, HTTP_ADDR: ':8080' }
+    ports: ['8080:8080']
+    depends_on:
+      <<: *core
+      auth: { condition: service_healthy }
+      accounts: { condition: service_healthy }
+      ledger: { condition: service_healthy }
+      prices: { condition: service_healthy }
+      chainsim: { condition: service_healthy }
+      chainwatcher: { condition: service_healthy }
+      withdrawals: { condition: service_healthy }
+      notifier: { condition: service_healthy }
+      documents: { condition: service_healthy }
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.136.0
+    profiles: [observability]
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ../otel/collector.yaml:/etc/otelcol/config.yaml:ro
+    ports: ['4317:4317', '4318:4318']
+    depends_on: [tempo]
+
+  tempo:
+    image: grafana/tempo:2.8.2
+    profiles: [observability]
+    user: '0'
+    command: ['-config.file=/etc/tempo.yaml']
+    volumes:
+      - ../tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
+
+  prometheus:
+    image: prom/prometheus:v3.6.0
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports: ['9090:9090']
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ['3001:3000']
+    depends_on: [prometheus, tempo]
+
+volumes:
+  postgres_data:
+  postgres_replica_data:
+  minio_data:
+  tempo_data:
+  prometheus_data:

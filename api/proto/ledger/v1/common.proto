@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package ledger.v1;
+
+option go_package = "github.com/luke-h1/ledger/gen/go/ledger/v1;ledgerv1";
+
+message TokenPair {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
+  string user_id = 4;
+  string email = 5;
+  string display_name = 6;
+  string scope = 7;
+  string session_id = 8;
+  string token_type = 9;
+  int64 step_up_at = 10;
+}

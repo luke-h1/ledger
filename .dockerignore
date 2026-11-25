@@ -1,8 +1,9 @@
 .git
-**/.next
 **/node_modules
+bin
 tmp
 coverage.out
 *.md
-!docs/**
 .env
+apps
+packages

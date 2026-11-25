@@ -17,6 +17,6 @@
     "dist",
     "build",
     "coverage",
-    "apps/gen"
+    "gen"
   ]
 }

@@ -1,0 +1,1365 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-25T00:00:00.000Z",
+  "__export_source": "ledger-repo",
+  "resources": [
+    {
+      "_id": "wrk_ledger",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Ledger API",
+      "description": "Public gateway API and service health for the ledger repo. See insomnia/README.md.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_ledger",
+      "name": "Base Environment",
+      "data": {},
+      "dataPropertyOrder": null,
+      "isPrivate": false
+    },
+    {
+      "_id": "env_local",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "Local (make start)",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "ws_url": "ws://localhost:8080",
+        "email": "me@ledger.local",
+        "password": "correct-horse-battery",
+        "display_name": "Me",
+        "admin_email": "admin@ledger.local",
+        "admin_password": "admin-password-dev",
+        "totp_code": "000000",
+        "asset_id": "FAKEUSD",
+        "access_token": "{% response 'body', 'req_login', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'when-expired', 840 %}",
+        "admin_token": "{% response 'body', 'req_admin_login', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'when-expired', 840 %}",
+        "stepup_token": "{% response 'body', 'req_stepup', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}",
+        "recipient_id": "{% response 'body', 'req_recipient', 'b64::JC51c2VyLmlk::46b', 'never', 60 %}",
+        "deposit_address": "{% response 'body', 'req_faucet', 'b64::JC5hZGRyZXNz::46b', 'never', 60 %}",
+        "ticket": "{% response 'body', 'req_ticket', 'b64::JC50aWNrZXQ=::46b', 'never', 60 %}",
+        "min_sequence": "{% response 'header', 'req_transfer', 'b64::WC1MZWRnZXItU2VxdWVuY2U=::46b', 'never', 60 %}"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "base_url",
+          "ws_url",
+          "email",
+          "password",
+          "display_name",
+          "admin_email",
+          "admin_password",
+          "totp_code",
+          "asset_id",
+          "access_token",
+          "admin_token",
+          "stepup_token",
+          "recipient_id",
+          "deposit_address",
+          "ticket",
+          "min_sequence"
+        ]
+      },
+      "color": "#7d69cb",
+      "isPrivate": false
+    },
+    {
+      "_id": "fld_health",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Health",
+      "description": "Gateway liveness and readiness.",
+      "environment": {},
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_gw_healthz",
+      "_type": "request",
+      "parentId": "fld_health",
+      "name": "Gateway healthz",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 1,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_gw_readyz",
+      "_type": "request",
+      "parentId": "fld_health",
+      "name": "Gateway readyz",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 2,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_gw_metrics",
+      "_type": "request",
+      "parentId": "fld_health",
+      "name": "Gateway metrics",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/metrics",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 3,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Auth",
+      "description": "Run Sign up once, then Login. Login fills access_token for every other request.",
+      "environment": {},
+      "metaSortKey": 7
+    },
+    {
+      "_id": "req_signup",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Sign up",
+      "description": "Returns 409 if the email exists. Then use Login.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/signup",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.email }}\",\n  \"password\": \"{{ _.password }}\",\n  \"display_name\": \"{{ _.display_name }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 4,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login",
+      "description": "Source of access_token. Also sets the refresh_token cookie.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/login",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.email }}\",\n  \"password\": \"{{ _.password }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 5,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_refresh",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Refresh",
+      "description": "Uses the refresh_token cookie from Login.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/refresh",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 6,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_logout",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Logout",
+      "description": "Revokes the refresh_token cookie. The access token stays valid until it expires.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/logout",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 7,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_totp_setup",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "TOTP setup",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/totp/setup",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 8,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_totp_confirm",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "TOTP confirm",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/totp/confirm",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"{{ _.totp_code }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 9,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_stepup",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Step-up",
+      "description": "Source of stepup_token. Valid for 5 minutes for withdrawals above 100 USD.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/step-up",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"{{ _.totp_code }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 10,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_admin_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login as admin",
+      "description": "Source of admin_token.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/login",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.admin_email }}\",\n  \"password\": \"{{ _.admin_password }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 11,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_recipient",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Sign up recipient",
+      "description": "Makes a new user each time. Source of recipient_id for Transfer and Admin mint.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/auth/signup",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"recipient-{% uuid 'v4' %}@ledger.local\",\n  \"password\": \"{{ _.password }}\",\n  \"display_name\": \"Recipient\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 12,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_profile",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Profile",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 17
+    },
+    {
+      "_id": "req_me",
+      "_type": "request",
+      "parentId": "fld_profile",
+      "name": "Me",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/me",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 13,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_devices",
+      "_type": "request",
+      "parentId": "fld_profile",
+      "name": "Register push device",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/devices",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"platform\": \"ios\",\n  \"token\": \"dev-push-token\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 14,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_catalog",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Assets & Prices",
+      "description": "Public. No token.",
+      "environment": {},
+      "metaSortKey": 20
+    },
+    {
+      "_id": "req_assets",
+      "_type": "request",
+      "parentId": "fld_catalog",
+      "name": "List assets",
+      "description": "Page pagination.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/assets?page=1&limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 15,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_prices",
+      "_type": "request",
+      "parentId": "fld_catalog",
+      "name": "List prices",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/prices",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 16,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_price",
+      "_type": "request",
+      "parentId": "fld_catalog",
+      "name": "Get price",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/prices/FAKEBTC",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 17,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_ledger",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Balances & Ledger",
+      "description": "Cursor pagination: send limit and the next_cursor value as cursor.",
+      "environment": {},
+      "metaSortKey": 24
+    },
+    {
+      "_id": "req_balances",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "List balances",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/balances",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 18,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_transfer",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "Transfer",
+      "description": "Run Faucet and Sign up recipient first. Source of min_sequence (X-Ledger-Sequence header).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/transfers",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"asset_id\": \"{{ _.asset_id }}\",\n  \"amount\": \"10\",\n  \"to_user_id\": \"{{ _.recipient_id }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 19,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_balances_rw",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "List balances (read your write)",
+      "description": "Reads from the primary if the replica has not applied min_sequence. Run Transfer first.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/balances",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "X-Ledger-Min-Sequence",
+          "value": "{{ _.min_sequence }}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 20,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_entries",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "List entries",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/entries?limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 21,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_transfers",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "List transfers",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/transfers?limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 22,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_admin_mint",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "Admin mint",
+      "description": "Admin scope. Run Login as admin first.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/admin/mint",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"user_id\": \"{{ _.recipient_id }}\",\n  \"asset_id\": \"{{ _.asset_id }}\",\n  \"amount\": \"100\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.admin_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 23,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_admin_purge",
+      "_type": "request",
+      "parentId": "fld_ledger",
+      "name": "Admin cache purge",
+      "description": "Deletes the cached prices (`price:all` and `price:<asset>`) and returns the deleted keys.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/admin/cache/purge",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.admin_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 24,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_chain",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Faucet & Deposits",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 32
+    },
+    {
+      "_id": "req_faucet",
+      "_type": "request",
+      "parentId": "fld_chain",
+      "name": "Faucet",
+      "description": "Sends funds on chainsim to your deposit address. chainwatcher credits the ledger after the asset's confirmations. Source of deposit_address.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/faucet",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"asset_id\": \"{{ _.asset_id }}\",\n  \"amount\": \"500\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 25,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_deposits",
+      "_type": "request",
+      "parentId": "fld_chain",
+      "name": "List deposits",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/deposits?limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 26,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_wd",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Withdrawals",
+      "description": "Withdrawals above 100 USD need a step-up token.",
+      "environment": {},
+      "metaSortKey": 35
+    },
+    {
+      "_id": "req_wd_small",
+      "_type": "request",
+      "parentId": "fld_wd",
+      "name": "Create withdrawal (small)",
+      "description": "Run Faucet first.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/withdrawals",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"asset_id\": \"{{ _.asset_id }}\",\n  \"amount\": \"5\",\n  \"dest_address\": \"{{ _.deposit_address }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 27,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_wd_large",
+      "_type": "request",
+      "parentId": "fld_wd",
+      "name": "Create withdrawal (step-up)",
+      "description": "Run Step-up first. Without it the gateway returns 403 step-up required.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/withdrawals",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"asset_id\": \"{{ _.asset_id }}\",\n  \"amount\": \"200\",\n  \"dest_address\": \"{{ _.deposit_address }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.stepup_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 28,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_wd_list",
+      "_type": "request",
+      "parentId": "fld_wd",
+      "name": "List withdrawals",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/withdrawals?limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 29,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_docs",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Documents",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 39
+    },
+    {
+      "_id": "req_doc_create",
+      "_type": "request",
+      "parentId": "fld_docs",
+      "name": "Create document",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/documents",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"type\": \"statement\",\n  \"period\": \"2026-11\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 30,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_doc_list",
+      "_type": "request",
+      "parentId": "fld_docs",
+      "name": "List documents",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/documents?limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 31,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_events",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Events",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 42
+    },
+    {
+      "_id": "req_events",
+      "_type": "request",
+      "parentId": "fld_events",
+      "name": "List events",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/events?limit=20",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 32,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_ticket",
+      "_type": "request",
+      "parentId": "fld_events",
+      "name": "Issue stream ticket",
+      "description": "Source of ticket. A ticket is valid for 60 seconds and works for one connection only.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/events/ticket",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 33,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "ws-req_stream",
+      "_type": "websocket_request",
+      "parentId": "fld_events",
+      "name": "Event stream (WebSocket)",
+      "url": "{{ _.ws_url }}/v1/events/stream?ticket={{ _.ticket }}",
+      "metaSortKey": 999,
+      "headers": [],
+      "authentication": {},
+      "parameters": [],
+      "settingEncodeUrl": true,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingFollowRedirects": "global",
+      "description": "Run Issue stream ticket first, then Connect. The gateway sends each new event as a JSON text message."
+    },
+    {
+      "_id": "fld_gql",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "GraphQL",
+      "description": "The gateway accepts only a query field. Do not send variables.",
+      "environment": {},
+      "metaSortKey": 46
+    },
+    {
+      "_id": "req_gql_public",
+      "_type": "request",
+      "parentId": "fld_gql",
+      "name": "Assets and prices",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/graphql",
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\": \"query AssetsAndPrices {\\n  assets { id symbol name }\\n  prices { assetId price quote }\\n}\", \"variables\": {}, \"operationName\": \"AssetsAndPrices\"}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 34,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_gql_user",
+      "_type": "request",
+      "parentId": "fld_gql",
+      "name": "Balances and transfers",
+      "description": "Without a token, balances and transfers are empty lists. `limit` is 1 to 100 (default 20).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/graphql",
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\": \"query Mine($limit: Int) {\\n  balances { assetId amount sequence }\\n  transfers(limit: $limit) { id assetId amount kind }\\n}\", \"variables\": {\"limit\": 20}, \"operationName\": \"Mine\"}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 35,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_gql_price",
+      "_type": "request",
+      "parentId": "fld_gql",
+      "name": "Price by asset (variables)",
+      "description": "Uses a variable for the asset ID.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/v1/graphql",
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\": \"query Price($assetId: String!) {\\n  price(assetId: $assetId) { assetId price quote }\\n}\", \"variables\": {\"assetId\": \"{{ _.asset_id }}\"}, \"operationName\": \"Price\"}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 34.5,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_gql_get",
+      "_type": "request",
+      "parentId": "fld_gql",
+      "name": "Assets (GET)",
+      "description": "GET works for queries only. A mutation over GET returns 405.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/v1/graphql",
+      "body": {},
+      "parameters": [
+        {
+          "name": "query",
+          "value": "{ assets { id symbol } }"
+        }
+      ],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 34.7,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "fld_svc",
+      "_type": "request_group",
+      "parentId": "wrk_ledger",
+      "name": "Service health",
+      "description": "Each service serves healthz and readyz on its HTTP port.",
+      "environment": {},
+      "metaSortKey": 49
+    },
+    {
+      "_id": "req_gateway_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "gateway healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8080/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 36,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_gateway_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "gateway readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8080/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 37,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_auth_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "auth healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8081/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 38,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_auth_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "auth readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8081/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 39,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_accounts_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "accounts healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8082/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 40,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_accounts_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "accounts readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8082/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 41,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_ledger_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "ledger healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8083/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 42,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_ledger_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "ledger readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8083/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 43,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_prices_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "prices healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8084/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 44,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_prices_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "prices readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8084/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 45,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_chainsim_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "chainsim healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8085/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 46,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_chainsim_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "chainsim readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8085/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 47,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_chainwatcher_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "chainwatcher healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8086/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 48,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_chainwatcher_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "chainwatcher readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8086/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 49,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_withdrawals_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "withdrawals healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8087/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 50,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_withdrawals_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "withdrawals readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8087/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 51,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_notifier_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "notifier healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8088/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 52,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_notifier_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "notifier readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8088/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 53,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_documents_healthz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "documents healthz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8089/healthz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 54,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_documents_readyz",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "documents readyz",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8089/readyz",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 55,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    },
+    {
+      "_id": "req_jwks",
+      "_type": "request",
+      "parentId": "fld_svc",
+      "name": "auth JWKS",
+      "description": "",
+      "method": "GET",
+      "url": "http://localhost:8081/.well-known/jwks.json",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 56,
+      "settingSendCookies": true,
+      "settingStoreCookies": true
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package ledger.v1;
+
+option go_package = "github.com/luke-h1/ledger/gen/go/ledger/v1;ledgerv1";
+
+service ChainSimService {
+  rpc Mine(MineRequest) returns (MineResponse);
+  rpc Send(SendRequest) returns (SendResponse);
+  rpc ForceReorg(ForceReorgRequest) returns (ForceReorgResponse);
+  rpc GetTip(GetTipRequest) returns (GetTipResponse);
+  rpc Faucet(FaucetRequest) returns (FaucetResponse);
+}
+
+message MineRequest {
+  string asset_id = 1;
+  int32 count = 2;
+}
+
+message MineResponse {
+  int64 height = 1;
+  string hash = 2;
+}
+
+message SendRequest {
+  string asset_id = 1;
+  string from_address = 2;
+  string to_address = 3;
+  string amount = 4;
+}
+
+message SendResponse {
+  string tx_id = 1;
+  string status = 2;
+}
+
+message ForceReorgRequest {
+  string asset_id = 1;
+  int64 to_height = 2;
+}
+
+message ForceReorgResponse {
+  int64 height = 1;
+  string hash = 2;
+}
+
+message GetTipRequest {
+  string asset_id = 1;
+}
+
+message GetTipResponse {
+  int64 height = 1;
+  string hash = 2;
+}
+
+message FaucetRequest {
+  string asset_id = 1;
+  string to_address = 2;
+  string amount = 3;
+}
+
+message FaucetResponse {
+  string tx_id = 1;
+}
+
+service ChainWatcherService {
+  rpc GetDeposit(GetDepositRequest) returns (GetDepositResponse);
+  rpc ListDeposits(ListDepositsRequest) returns (ListDepositsResponse);
+}
+
+message Deposit {
+  string id = 1;
+  string user_id = 2;
+  string asset_id = 3;
+  string tx_id = 4;
+  int32 output_index = 5;
+  string address = 6;
+  string amount = 7;
+  string status = 8;
+  int32 confirmations = 9;
+  int64 ledger_sequence = 10;
+}
+
+message GetDepositRequest {
+  string id = 1;
+}
+
+message GetDepositResponse {
+  Deposit deposit = 1;
+}
+
+message ListDepositsRequest {
+  string user_id = 1;
+  string cursor = 2;
+  int32 limit = 3;
+}
+
+message ListDepositsResponse {
+  repeated Deposit deposits = 1;
+  string next_cursor = 2;
+  bool has_more = 3;
+}

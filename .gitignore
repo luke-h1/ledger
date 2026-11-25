@@ -3,16 +3,10 @@ dist/
 .next/
 node_modules/
 coverage.out
-.env
-*.env
-!**/*.env.example
-!.env.example
 *.exe
 .tools/
 tmp/
 *.log
 *.tsbuildinfo
 .DS_Store
-apps/web/.next/
-apps/dashboard/.next/
 gen/ts/

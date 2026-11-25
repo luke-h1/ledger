@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: ledger
+    static_configs:
+      - targets: ['gateway:8080']
+        labels: { service: gateway }
+      - targets: ['auth:8081']
+        labels: { service: auth }
+      - targets: ['accounts:8082']
+        labels: { service: accounts }
+      - targets: ['ledger:8083']
+        labels: { service: ledger }
+      - targets: ['prices:8084']
+        labels: { service: prices }
+      - targets: ['chainsim:8085']
+        labels: { service: chainsim }
+      - targets: ['chainwatcher:8086']
+        labels: { service: chainwatcher }
+      - targets: ['withdrawals:8087']
+        labels: { service: withdrawals }
+      - targets: ['notifier:8088']
+        labels: { service: notifier }
+      - targets: ['documents:8089']
+        labels: { service: documents }

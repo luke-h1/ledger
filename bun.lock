@@ -10,16 +10,21 @@
         "oxlint-tsgolint": "7.0.2003",
       },
     },
-    "packages/client": {
+    "apps/client": {
       "name": "@ledger/client",
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "@types/node": "^26.6.5",
       },
     },
+    "packages/money": {
+      "name": "@ledger/money",
+    },
   },
   "packages": {
-    "@ledger/client": ["@ledger/client@workspace:packages/client"],
+    "@ledger/client": ["@ledger/client@workspace:apps/client"],
+
+    "@ledger/money": ["@ledger/money@workspace:packages/money"],
 
     "@oxfmt/binding-android-arm-eabi": ["@oxfmt/binding-android-arm-eabi@0.71.0", "", { "os": "android", "cpu": "arm" }, "sha512-l31EyBfB4egJeFua11aQFEUE9nnDtfpWCadqQovm0WL30t/yUHtdFl/5HyFXvd5xT8Ewh3U4TI9f30GowrQ1fw=="],
 

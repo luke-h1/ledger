@@ -1,0 +1,271 @@
+syntax = "proto3";
+
+package ledger.v1;
+
+option go_package = "github.com/luke-h1/ledger/gen/go/ledger/v1;ledgerv1";
+
+service LedgerService {
+  rpc ListAssets(ListAssetsRequest) returns (ListAssetsResponse);
+  rpc EnsureUserAccounts(EnsureUserAccountsRequest) returns (EnsureUserAccountsResponse);
+  rpc RegisterAsset(RegisterAssetRequest) returns (RegisterAssetResponse);
+  rpc Mint(MintRequest) returns (MintResponse);
+  rpc Transfer(TransferRequest) returns (TransferResponse);
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  rpc BatchGetBalances(BatchGetBalancesRequest) returns (BatchGetBalancesResponse);
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+  rpc ListTransfers(ListTransfersRequest) returns (ListTransfersResponse);
+  rpc CheckInvariants(CheckInvariantsRequest) returns (CheckInvariantsResponse);
+  rpc RebuildBalances(RebuildBalancesRequest) returns (RebuildBalancesResponse);
+  rpc ApplyDeposit(ApplyDepositRequest) returns (ApplyDepositResponse);
+  rpc ReverseDeposit(ReverseDepositRequest) returns (ReverseDepositResponse);
+  rpc CreateHold(CreateHoldRequest) returns (CreateHoldResponse);
+  rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+  rpc SettleHold(SettleHoldRequest) returns (SettleHoldResponse);
+}
+
+message Asset {
+  string id = 1;
+  string symbol = 2;
+  string name = 3;
+  int32 decimals = 4;
+  string model = 5;
+  string supply_cap = 6;
+  int32 confirmations = 7;
+  string minted_total = 8;
+}
+
+message ListAssetsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+message ListAssetsResponse {
+  repeated Asset assets = 1;
+  int64 total_count = 2;
+}
+
+message LedgerAccount {
+  string id = 1;
+  string user_id = 2;
+  string asset_id = 3;
+  string kind = 4;
+}
+
+message EnsureUserAccountsRequest {
+  string user_id = 1;
+}
+
+message EnsureUserAccountsResponse {
+  repeated LedgerAccount accounts = 1;
+}
+
+message RegisterAssetRequest {
+  string id = 1;
+  string symbol = 2;
+  string name = 3;
+  int32 decimals = 4;
+  string model = 5;
+  string supply_cap = 6;
+  int32 confirmations = 7;
+}
+
+message RegisterAssetResponse {
+  Asset asset = 1;
+}
+
+message Transfer {
+  string id = 1;
+  string user_id = 2;
+  string asset_id = 3;
+  string amount = 4;
+  string kind = 5;
+  int64 sequence = 6;
+  string created_at = 7;
+  string from_account_id = 8;
+  string to_account_id = 9;
+  string idempotency_key = 10;
+}
+
+message MintRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string amount = 3;
+  string idempotency_key = 4;
+  string request_hash = 5;
+}
+
+message MintResponse {
+  Transfer transfer = 1;
+  bool replayed = 2;
+}
+
+message TransferRequest {
+  reserved 1;
+  reserved "user_id";
+  string from_user_id = 2;
+  string to_user_id = 3;
+  string asset_id = 4;
+  string amount = 5;
+  string idempotency_key = 6;
+  string request_hash = 7;
+}
+
+message TransferResponse {
+  Transfer transfer = 1;
+  bool replayed = 2;
+}
+
+message Balance {
+  string account_id = 1;
+  string asset_id = 2;
+  string amount = 3;
+  int64 sequence = 4;
+  string user_id = 5;
+}
+
+message GetBalanceRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  int64 min_sequence = 3;
+}
+
+message GetBalanceResponse {
+  Balance balance = 1;
+  bool from_replica = 2;
+}
+
+message BatchGetBalancesRequest {
+  repeated GetBalanceRequest queries = 1;
+}
+
+message BatchGetBalancesResponse {
+  repeated Balance balances = 1;
+}
+
+message JournalEntry {
+  string id = 1;
+  int64 sequence = 2;
+  string transfer_id = 3;
+  string account_id = 4;
+  string asset_id = 5;
+  string amount = 6;
+  string created_at = 7;
+  string counterparty_user_id = 8;
+}
+
+message ListEntriesRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string cursor = 3;
+  int32 limit = 4;
+  int64 min_sequence = 5;
+}
+
+message ListEntriesResponse {
+  repeated JournalEntry entries = 1;
+  string next_cursor = 2;
+  bool has_more = 3;
+}
+
+message ListTransfersRequest {
+  string user_id = 1;
+  string cursor = 2;
+  int32 limit = 3;
+}
+
+message ListTransfersResponse {
+  repeated Transfer transfers = 1;
+  string next_cursor = 2;
+  bool has_more = 3;
+}
+
+message CheckInvariantsRequest {}
+
+message InvariantViolation {
+  string code = 1;
+  string detail = 2;
+}
+
+message CheckInvariantsResponse {
+  bool ok = 1;
+  repeated InvariantViolation violations = 2;
+}
+
+message RebuildBalancesRequest {}
+
+message RebuildBalancesResponse {
+  int64 accounts = 1;
+  bool matched = 2;
+}
+
+message ApplyDepositRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string amount = 3;
+  string tx_id = 4;
+  int32 output_index = 5;
+  reserved 6;
+  reserved "idempotency_key";
+}
+
+message ApplyDepositResponse {
+  Transfer transfer = 1;
+  bool replayed = 2;
+}
+
+message ReverseDepositRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string amount = 3;
+  string tx_id = 4;
+  int32 output_index = 5;
+  reserved 6;
+  reserved "idempotency_key";
+}
+
+message ReverseDepositResponse {
+  Transfer transfer = 1;
+  bool replayed = 2;
+}
+
+message Hold {
+  string id = 1;
+  string user_id = 2;
+  string asset_id = 3;
+  string amount = 4;
+  string status = 5;
+  string transfer_id = 6;
+}
+
+message CreateHoldRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string amount = 3;
+  string idempotency_key = 4;
+  string request_hash = 5;
+}
+
+message CreateHoldResponse {
+  Hold hold = 1;
+  bool replayed = 2;
+}
+
+message ReleaseHoldRequest {
+  string hold_id = 1;
+  reserved 2;
+  reserved "idempotency_key";
+}
+
+message ReleaseHoldResponse {
+  Hold hold = 1;
+}
+
+message SettleHoldRequest {
+  string hold_id = 1;
+  reserved 2, 3;
+  reserved "idempotency_key", "external_ref";
+}
+
+message SettleHoldResponse {
+  Hold hold = 1;
+}
