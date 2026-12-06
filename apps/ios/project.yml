@@ -17,6 +17,9 @@ settings:
 packages:
   LedgerKit:
     path: Packages/LedgerKit
+  Inject:
+    url: https://github.com/krzysztofzablocki/Inject.git
+    from: 1.5.2
 
 targets:
   Ledger:
@@ -26,6 +29,7 @@ targets:
       - path: Ledger
     dependencies:
       - package: LedgerKit
+      - package: Inject
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.ledger.ios
@@ -40,3 +44,8 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: '1'
         GENERATE_INFOPLIST_FILE: YES
+      configs:
+        Debug:
+          OTHER_LDFLAGS:
+            - -Xlinker
+            - -interposable

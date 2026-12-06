@@ -8,7 +8,7 @@ COMPOSE := docker compose -f $(COMPOSE_FILE)
 PATH := $(HOME)/go/bin:$(PATH)
 export PATH
 
-.PHONY: migrate generate tidy build test test-e2e test-integration bench-ledger test-all up dev run images start observe logs ps reset down lint swiftui-app xcodegen help
+.PHONY: migrate generate tidy build test test-e2e test-integration bench-ledger test-all up dev run images start observe logs ps reset down lint swiftui-app xcodegen ios-build ios-clean-build ios-run ios-run-inject help
 
 migrate: ## apply new migrations to the local Postgres (needs make up first)
 	go run ./cmd/migrate
@@ -81,6 +81,18 @@ swiftui-app: ## scaffold a SwiftUI app with XcodeGen, e.g. `make swiftui-app NAM
 xcodegen: ## regenerate an app's Xcode project and Zed completion, e.g. `make xcodegen APP=apps/wallet`
 	@test -n "$(APP)" || { echo "usage: make xcodegen APP=apps/<name>"; exit 1; }
 	bash scripts/xcodegen.sh $(APP)
+
+ios-build: ## build the iOS app for the simulator outside Xcode
+	zsh apps/ios/scripts/build.sh
+
+ios-clean-build: ## wipe DerivedData and package caches, then build the iOS app
+	zsh apps/ios/scripts/build.sh --clean
+
+ios-run: ## build, launch on the simulator, and rebuild on every save
+	zsh apps/ios/scripts/run.sh
+
+ios-run-inject: ## launch with state-preserving hot reload via InjectionIII
+	zsh apps/ios/scripts/run.sh --inject
 
 help:
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
