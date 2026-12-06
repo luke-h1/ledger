@@ -10,3 +10,22 @@ tmp/
 *.tsbuildinfo
 .DS_Store
 gen/ts/
+
+
+# XcodeGen output - regenerate with scripts/lsp.sh or `xcodegen generate`.
+Ledger.xcodeproj/
+
+# SourceKit-LSP / xcode-build-server state.
+buildServer.json
+.compile
+.bsp/
+
+# Xcode / SwiftPM build products.
+.build/
+build/
+DerivedData/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+
+.DS_Store
