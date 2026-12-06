@@ -1,7 +1,7 @@
 import Foundation
 
 enum JSONCoding {
-    static func decoer() -> JSONDecoder {
+    static func decoder() -> JSONDecoder {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
         return d

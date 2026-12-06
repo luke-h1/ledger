@@ -1,3 +1,5 @@
+import Foundation
+
 public struct APIError: Error, Sendable, Equatable {
     public let status: Int
     public let title: String
