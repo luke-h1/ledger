@@ -12,7 +12,8 @@ let package = Package(
         .target(
             name: "LedgerKit",
             swiftSettings: [
-                .swiftLanguageMode(.v6)
+                .swiftLanguageMode(.v6),
+                .enableUpcomingFeature("MemberImportVisibility"),
             ]
         ),
         .executableTarget(
