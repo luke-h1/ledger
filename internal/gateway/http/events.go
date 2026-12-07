@@ -36,7 +36,7 @@ func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": items(res.GetEvents())})
+	writeJSON(w, http.StatusOK, eventList{Data: items(res.GetEvents())})
 }
 
 func (s *Server) eventTicket(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +50,7 @@ func (s *Server) eventTicket(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ticket": ticket, "expires_in": int64(ticketTTL.Seconds())})
+	writeJSON(w, http.StatusOK, ticketResult{Ticket: ticket, ExpiresIn: int64(ticketTTL.Seconds())})
 }
 
 func (s *Server) redeemTicket(ctx context.Context, ticket string) (string, bool) {

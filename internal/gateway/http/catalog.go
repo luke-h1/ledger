@@ -61,7 +61,7 @@ func (s *Server) listPrices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", priceMaxAgeHdr)
-	writeJSON(w, http.StatusOK, map[string]any{"data": items(rows)})
+	writeJSON(w, http.StatusOK, priceList{Data: items(rows)})
 }
 
 func (s *Server) getPrice(w http.ResponseWriter, r *http.Request) {
@@ -85,9 +85,9 @@ func (s *Server) listAssets(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"data":       items(res.GetAssets()),
-		"pagination": pagination.PageInfo(page, limit, res.GetTotalCount()),
+	writeJSON(w, http.StatusOK, assetsPage{
+		Data:       items(res.GetAssets()),
+		Pagination: pagination.PageInfo(page, limit, res.GetTotalCount()),
 	})
 }
 
@@ -102,8 +102,8 @@ func (s *Server) listTransfers(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"data":       items(res.GetTransfers()),
-		"pagination": pagination.CursorInfo(limit, res.GetNextCursor(), res.GetHasMore()),
+	writeJSON(w, http.StatusOK, transferPage{
+		Data:       items(res.GetTransfers()),
+		Pagination: pagination.CursorInfo(limit, res.GetNextCursor(), res.GetHasMore()),
 	})
 }

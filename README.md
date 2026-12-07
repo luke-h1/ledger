@@ -91,6 +91,54 @@ Through the gateway, a transfer response has an `X-Ledger-Sequence` header. Send
 | Prometheus       | Metrics (`make observe`).                                                                                          | http://localhost:9090                 |
 | OTel collector   | OTLP traces from the services (`make observe`).                                                                    | localhost:4317                        |
 
+## API contract
+
+The gateway types are the source of truth. `make openapi` writes `api/openapi.json` and regenerates the TypeScript types in `packages/client/src/schema.d.ts`. The gateway serves the spec at http://localhost:8080/openapi.json and a Scalar reference at http://localhost:8080/docs.
+
+- **Web:** zod schemas in `apps/web/services` must satisfy the generated types, so a spec change fails `tsc`.
+- **iOS:** the `LedgerAPI` target in `apps/ios/Packages/LedgerKit` generates Swift types from the same file on every build. `LedgerKit` maps them to its models in `Networking/Wire.swift`.
+- **Go:** a test fails when a route is missing from the spec or when `api/openapi.json` is stale.
+
 ## API testing
 
 The Insomnia collection and the instructions to test each endpoint are in [`insomnia/`](insomnia/README.md).
+
+## iOS
+
+SwiftUI client in `apps/ios`. iOS 26, Liquid Glass, Swift 6 strict concurrency. The API client, auth, event stream and stores live in the `LedgerKit` package.
+
+```sh
+apps/ios/scripts/run.sh          # build, install and launch on a simulator, rebuild on save
+apps/ios/scripts/run.sh --once   # build, install, launch, exit
+```
+
+Launch arguments: `--demo` (seeded data, no API), `--tab activity|settings`, `--open-asset <id>`, `--open-send`, `--open-receive`. `swift run ledger-reflex` in `apps/ios/Packages/LedgerKit` drives the app model headless, and the tests in that package use the same console.
+
+| Login                        | Wallet                         | Asset                        |
+| ---------------------------- | ------------------------------ | ---------------------------- |
+| ![Login](docs/ios/login.png) | ![Wallet](docs/ios/wallet.png) | ![Asset](docs/ios/asset.png) |
+
+| Send                       | Receive                          | Activity                           | Settings                           |
+| -------------------------- | -------------------------------- | ---------------------------------- | ---------------------------------- |
+| ![Send](docs/ios/send.png) | ![Receive](docs/ios/receive.png) | ![Activity](docs/ios/activity.png) | ![Settings](docs/ios/settings.png) |
+
+1. **Login.** Email and password, or sign up. The token goes to the Keychain and refreshes on launch.
+2. **Wallet.** Total balance and change for the day, then Send, Receive and Fund (faucet). Each asset row opens the asset.
+3. **Asset.** Price, scrubbable chart with 1H to 1Y ranges, your balance, Send and Receive.
+4. **Send.** Amount on a keypad with Max, then Confirm with the recipient account ID, then Sent. Each transfer carries an idempotency key.
+5. **Receive.** QR code and account ID with Copy and Share.
+6. **Activity.** Transfers grouped by day, paged, updated live from the event stream.
+7. **Settings.** Profile, live feed status, server, account ID, log out.
+
+## Web
+
+Next.js client in `apps/web`. It calls the gateway from the browser with a bearer token kept in memory and sessionStorage. The API layer is one object per domain in `apps/web/services`, each method a `ledgerRequest(schema, path, options)` call parsed with zod.
+
+```sh
+bun install
+cd apps/web && bun run dev       # http://localhost:3000, API at NEXT_PUBLIC_API_URL (default http://localhost:8080)
+```
+
+Pages: `/login`, `/` (portfolio), `/assets/[id]`, `/send`, `/receive`, `/activity`.
+
+The shared TypeScript packages are in `packages/`: `@ledger/client` (fetch with retries, replayable only with an `Idempotency-Key`) and `@ledger/money`.

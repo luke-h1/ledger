@@ -54,3 +54,5 @@ export async function request(
     }
   }
 }
+
+export type { components, paths } from './schema';
