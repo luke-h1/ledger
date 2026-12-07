@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "./apps/client" }]
+  "references": [{ "path": "./packages/client" }]
 }

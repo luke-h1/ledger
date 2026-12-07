@@ -13,7 +13,6 @@ public struct APIError: Error, Sendable, Equatable {
         self.type = type
     }
 
-    /// true when TOTP would unblock call
     public var needsStepUp: Bool {
         status == 403 && detail.lowercased().contains("step")
     }

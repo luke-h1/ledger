@@ -10,18 +10,6 @@ struct GlassCard<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Theme.surface)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(.white.opacity(0.03))
-                    }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(Theme.hairline, lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 12)
+            .glassEffect(.regular.tint(Theme.glassTint), in: .rect(cornerRadius: cornerRadius))
     }
 }

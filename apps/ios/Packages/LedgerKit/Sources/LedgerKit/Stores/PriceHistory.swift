@@ -36,7 +36,6 @@ public enum PriceRange: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
-/// emulated price history
 enum PriceHistory {
     static func series(assetId: String, current: Decimal, range: PriceRange, now: Date = .now)
         -> [PricePoint]

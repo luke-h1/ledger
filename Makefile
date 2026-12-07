@@ -8,13 +8,17 @@ COMPOSE := docker compose -f $(COMPOSE_FILE)
 PATH := $(HOME)/go/bin:$(PATH)
 export PATH
 
-.PHONY: migrate generate tidy build test test-e2e test-integration bench-ledger test-all up dev run images start observe logs ps reset down lint swiftui-app xcodegen ios-build ios-clean-build ios-run ios-run-inject help
+.PHONY: migrate generate openapi tidy build test test-e2e test-integration bench-ledger test-all up dev run images start observe logs ps reset down lint swiftui-app xcodegen ios-build ios-clean-build ios-run ios-run-inject help
 
 migrate: ## apply new migrations to the local Postgres (needs make up first)
 	go run ./cmd/migrate
 
 generate: ## protobuf
 	buf generate
+
+openapi: ## OpenAPI spec from the gateway types, then TypeScript types for @ledger/client
+	go run ./cmd/openapi > api/openapi.json
+	bun run --cwd packages/client generate
 
 tidy: ## go mod tidy
 	go mod tidy

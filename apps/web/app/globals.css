@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #0b0b0d;
+  --color-surface: #16161a;
+  --color-raised: #1f1f25;
+  --color-line: #26262d;
+  --color-muted: #8b8b96;
+  --color-accent: #7d6bff;
+  --color-up: #35c88a;
+  --color-down: #ff5a5f;
+  --font-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI',
+    sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-bg);
+  color: #fff;
+  font-feature-settings: 'tnum';
+  -webkit-font-smoothing: antialiased;
+}

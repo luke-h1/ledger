@@ -41,7 +41,6 @@ public final class AppModel {
     }
 
     #if DEBUG
-        /// launched with `--demo`.
         public func seedDemo() {
             session.seedSignedIn(DemoData.user)
             market.seed(assets: DemoData.assets, prices: DemoData.prices)

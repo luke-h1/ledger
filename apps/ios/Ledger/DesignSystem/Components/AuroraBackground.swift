@@ -5,32 +5,29 @@ struct AuroraBackground: View {
     @State private var drift = false
 
     var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            bloom(Theme.accent.opacity(0.5), size: 420)
-                .offset(x: drift ? -120 : -160, y: drift ? -260 : -300)
-
-            bloom(Theme.accentBlue.opacity(0.38), size: 360)
-                .offset(x: drift ? 150 : 180, y: drift ? -40 : 10)
-
-            bloom(Theme.accentBright.opacity(0.22), size: 300)
-                .offset(x: drift ? -80 : -40, y: drift ? 260 : 300)
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 14).repeatForever(autoreverses: true)) {
-                drift = true
+        Theme.background
+            .overlay(alignment: .topLeading) {
+                bloom(Theme.accent.opacity(0.22), size: 460)
+                    .offset(x: drift ? -200 : -160, y: drift ? -220 : -180)
             }
-        }
+            .overlay(alignment: .bottomTrailing) {
+                bloom(Theme.positive.opacity(0.08), size: 380)
+                    .offset(x: drift ? 160 : 120, y: drift ? 120 : 160)
+            }
+            .clipped()
+            .ignoresSafeArea()
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 18).repeatForever(autoreverses: true)) {
+                    drift = true
+                }
+            }
     }
 
     private func bloom(_ color: Color, size: CGFloat) -> some View {
         Circle()
             .fill(color)
             .frame(width: size, height: size)
-            .blur(radius: 110)
-            .blendMode(.plusLighter)
+            .blur(radius: 120)
     }
 }

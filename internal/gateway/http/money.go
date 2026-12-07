@@ -11,11 +11,7 @@ import (
 )
 
 func (s *Server) createTransfer(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		AssetID  string `json:"asset_id"`
-		Amount   string `json:"amount"`
-		ToUserID string `json:"to_user_id"`
-	}
+	var req transferInput
 	cmd, ok := s.readCommand(w, r, &req)
 	if !ok {
 		return
@@ -32,11 +28,7 @@ func (s *Server) createTransfer(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) adminMint(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		UserID  string `json:"user_id"`
-		AssetID string `json:"asset_id"`
-		Amount  string `json:"amount"`
-	}
+	var req mintInput
 	cmd, ok := s.readCommand(w, r, &req)
 	if !ok {
 		return
@@ -53,7 +45,7 @@ func (s *Server) adminMint(w http.ResponseWriter, r *http.Request) {
 
 func writeTransfer(w http.ResponseWriter, transfer *ledgerv1.Transfer, replayed bool) {
 	w.Header().Set(headerSequence, strconv.FormatInt(transfer.GetSequence(), 10))
-	writeJSON(w, http.StatusCreated, map[string]any{"transfer": transfer, "replayed": replayed})
+	writeJSON(w, http.StatusCreated, transferResult{Transfer: transfer, Replayed: replayed})
 }
 
 func (s *Server) listBalances(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +56,7 @@ func (s *Server) listBalances(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": items(res.GetBalances())})
+	writeJSON(w, http.StatusOK, balanceList{Data: items(res.GetBalances())})
 }
 
 func (s *Server) listEntries(w http.ResponseWriter, r *http.Request) {
@@ -81,16 +73,14 @@ func (s *Server) listEntries(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"data":       items(res.GetEntries()),
-		"pagination": pagination.CursorInfo(limit, res.GetNextCursor(), res.GetHasMore()),
+	writeJSON(w, http.StatusOK, entryPage{
+		Data:       items(res.GetEntries()),
+		Pagination: pagination.CursorInfo(limit, res.GetNextCursor(), res.GetHasMore()),
 	})
 }
 
 func (s *Server) stepUp(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Code string `json:"code"`
-	}
+	var body codeInput
 	if !s.decode(w, r, &body) {
 		return
 	}
@@ -109,13 +99,11 @@ func (s *Server) setupTOTP(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"secret": res.GetSecret(), "otpauth_url": res.GetOtpauthUrl(), "recovery_codes": res.GetRecoveryCodes()})
+	writeJSON(w, http.StatusOK, totpSetupResult{Secret: res.GetSecret(), OtpauthURL: res.GetOtpauthUrl(), RecoveryCodes: items(res.GetRecoveryCodes())})
 }
 
 func (s *Server) confirmTOTP(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Code string `json:"code"`
-	}
+	var body codeInput
 	if !s.decode(w, r, &body) {
 		return
 	}
@@ -124,14 +112,11 @@ func (s *Server) confirmTOTP(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"confirmed": res.GetConfirmed()})
+	writeJSON(w, http.StatusOK, totpConfirmResult{Confirmed: res.GetConfirmed()})
 }
 
 func (s *Server) faucet(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		AssetID string `json:"asset_id"`
-		Amount  string `json:"amount"`
-	}
+	var body faucetInput
 	if !s.decode(w, r, &body) {
 		return
 	}
@@ -146,7 +131,7 @@ func (s *Server) faucet(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]any{"tx_id": res.GetTxId(), "address": address})
+	writeJSON(w, http.StatusAccepted, faucetResult{TxID: res.GetTxId(), Address: address})
 }
 
 func (s *Server) listDeposits(w http.ResponseWriter, r *http.Request) {
@@ -160,15 +145,11 @@ func (s *Server) listDeposits(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": items(res.GetDeposits()), "pagination": pagination.CursorInfo(limit, res.GetNextCursor(), res.GetHasMore())})
+	writeJSON(w, http.StatusOK, depositPage{Data: items(res.GetDeposits()), Pagination: pagination.CursorInfo(limit, res.GetNextCursor(), res.GetHasMore())})
 }
 
 func (s *Server) createWithdrawal(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		AssetID string `json:"asset_id"`
-		Amount  string `json:"amount"`
-		Address string `json:"dest_address"`
-	}
+	var req withdrawalInput
 	cmd, ok := s.readCommand(w, r, &req)
 	if !ok {
 		return
@@ -186,7 +167,7 @@ func (s *Server) createWithdrawal(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"withdrawal": res.GetWithdrawal(), "replayed": res.GetReplayed()})
+	writeJSON(w, http.StatusCreated, withdrawalResult{Withdrawal: res.GetWithdrawal(), Replayed: res.GetReplayed()})
 }
 
 func (s *Server) listWithdrawals(w http.ResponseWriter, r *http.Request) {
@@ -200,14 +181,11 @@ func (s *Server) listWithdrawals(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": items(res.GetWithdrawals())})
+	writeJSON(w, http.StatusOK, withdrawalList{Data: items(res.GetWithdrawals())})
 }
 
 func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Type   string `json:"type"`
-		Period string `json:"period"`
-	}
+	var body documentInput
 	cmd, ok := s.readCommand(w, r, &body)
 	if !ok {
 		return
@@ -219,7 +197,7 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"document": res.GetDocument(), "replayed": res.GetReplayed()})
+	writeJSON(w, http.StatusCreated, documentResult{Document: res.GetDocument(), Replayed: res.GetReplayed()})
 }
 
 func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
@@ -233,14 +211,11 @@ func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": items(res.GetDocuments())})
+	writeJSON(w, http.StatusOK, documentList{Data: items(res.GetDocuments())})
 }
 
 func (s *Server) registerDevice(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Platform string `json:"platform"`
-		Token    string `json:"token"`
-	}
+	var body deviceInput
 	if !s.decode(w, r, &body) {
 		return
 	}
@@ -249,7 +224,7 @@ func (s *Server) registerDevice(w http.ResponseWriter, r *http.Request) {
 		s.writeGRPC(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"id": res.GetId()})
+	writeJSON(w, http.StatusOK, deviceResult{ID: res.GetId()})
 }
 
 func minSequence(r *http.Request) int64 {

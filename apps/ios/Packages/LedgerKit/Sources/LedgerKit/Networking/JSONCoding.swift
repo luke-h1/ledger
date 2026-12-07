@@ -14,12 +14,12 @@ enum JSONCoding {
     }
 }
 
-public struct Page<Item: Decodable & Sendable>: Decodable, Sendable {
+public struct Page<Item: Sendable>: Sendable {
     public let data: [Item]
     public let pagination: Pagination?
 }
 
-public struct Pagination: Decodable, Sendable {
+public struct Pagination: Sendable {
     public let style: String?
     public let limit: Int?
     public let nextCursor: String?
@@ -29,6 +29,3 @@ public struct Pagination: Decodable, Sendable {
     public let totalPages: Int?
 }
 
-struct DataEnvolope<Item: Decodable & Sendable>: Decodable, Sendable {
-    let data: [Item]
-}

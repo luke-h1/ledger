@@ -27,44 +27,53 @@ public final class APIClient: Sendable {
         return data
     }
 
-    func decode<T: Decodable>(_ type: T.Type, for request: HTTPRequest, authenticated: Bool = true)
+    func decode<T: WireBacked>(_ type: T.Type, for request: HTTPRequest, authenticated: Bool = true)
         async throws -> T
     {
         let data = try await data(for: request, authenticated: authenticated)
         do {
-            return try JSONCoding.decoder().decode(T.self, from: data)
+            return try T.decode(data)
+        } catch let error as APIError {
+            throw error
         } catch {
             throw APIError.decoding(String(describing: error))
         }
     }
 
-    private func list<T: Decodable & Sendable>(_ type: T.Type, path: String, query: [URLQueryItem])
-        async throws -> [T]
-    {
-        let data = try await data(for: HTTPRequest(path: path, query: query))
-        let decoder = JSONCoding.decoder()
-        if let page = try? decoder.decode(Page<T>.self, from: data) { return page.data }
-        return try decoder.decode(DataEnvolope<T>.self, from: data).data
-    }
-
-    private func page<T: Decodable & Sendable>(_ type: T.Type, path: String, query: [URLQueryItem])
+    private func page<T: WireBacked>(_ type: T.Type, path: String, query: [URLQueryItem])
         async throws -> Page<T>
     {
-        try await decode(Page<T>.self, for: HTTPRequest(path: path, query: query))
+        let data = try await data(for: HTTPRequest(path: path, query: query))
+        do {
+            let list = try JSONDecoder().decode(WireList<T.Source>.self, from: data)
+            return Page(
+                data: try list.data.map { try T(wire: $0) },
+                pagination: list.pagination.map(Pagination.init(wire:)))
+        } catch let error as APIError {
+            throw error
+        } catch {
+            throw APIError.decoding(String(describing: error))
+        }
     }
 
-    /// MARK - Profile
+    private func list<T: WireBacked>(_ type: T.Type, path: String, query: [URLQueryItem])
+        async throws -> [T]
+    {
+        try await page(type, path: path, query: query).data
+    }
+
+    // MARK: - Profile
 
     public func me() async throws -> User {
         try await decode(User.self, for: HTTPRequest(path: "/v1/me"))
     }
 
-    /// MARK - portfolio and balances
+    // MARK: - Portfolio and balances
     public func balances() async throws -> [Balance] {
         try await list(Balance.self, path: "/v1/balances", query: [])
     }
 
-    /// MARK - mark-to-market positions
+    // MARK: - Mark-to-market positions
     public func portfolio() async throws -> [Position] {
         let query = "{ portfolio { assetId amount price quote value } }"
         var request = HTTPRequest(method: "POST", path: "/v1/graphql")
@@ -76,7 +85,7 @@ public final class APIClient: Sendable {
         return response.data?.portfolio ?? []
     }
 
-    /// MARK - prices and assets
+    // MARK: - Prices and assets
     public func prices() async throws -> [Price] {
         try await list(Price.self, path: "/v1/prices", query: [])
     }
@@ -95,7 +104,7 @@ public final class APIClient: Sendable {
             ])
     }
 
-    /// MARK - trading activity
+    // MARK: - Trading activity
     public func transfers(cursor: String? = nil, limit: Int = 25) async throws -> Page<Transfer> {
         try await page(Transfer.self, path: "/v1/transfers", query: cursorQuery(cursor, limit))
     }
@@ -113,7 +122,7 @@ public final class APIClient: Sendable {
             UserEvent.self, path: "/v1/events", query: [.init(name: "limit", value: String(limit))])
     }
 
-    /// MARK - money movement
+    // MARK: - Money movement
     public func createTransfer(
         assetId: String, amount: Money, toUserId: String, idempotencyKey: UUID = UUID()
     ) async throws -> TransferResult {
@@ -159,14 +168,14 @@ public final class APIClient: Sendable {
         _ = try await data(for: request)
     }
 
-    /// MARK - live ws events
+    // MARK: - Live ws events
     public func eventTicket() async throws -> EventTicket {
         try await decode(
             EventTicket.self, for: HTTPRequest(method: "POST", path: "/v1/events/ticket"))
     }
 
-    /// MARK - helpers
-    private func mutate<T: Decodable>(
+    // MARK: - Helpers
+    private func mutate<T: WireBacked>(
         path: String, idempotencyKey: UUID, body: [String: String], as type: T.Type
     ) async throws -> T {
         var request = HTTPRequest(method: "POST", path: path)
@@ -182,17 +191,17 @@ public final class APIClient: Sendable {
     }
 }
 
-public struct TransferResult: Decodable, Sendable {
+public struct TransferResult: Sendable {
     public let transfer: Transfer
     public let replayed: Bool
 }
 
-struct WithdrawalResult: Decodable, Sendable {
+struct WithdrawalResult: Sendable {
     let withdrawal: Withdrawal
     let replayed: Bool
 }
 
-public struct EventTicket: Decodable, Sendable {
+public struct EventTicket: Sendable {
     public let ticket: String
     public let expiresIn: Int?
 }

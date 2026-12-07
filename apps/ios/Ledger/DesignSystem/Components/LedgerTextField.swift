@@ -4,7 +4,7 @@ struct LedgerTextField: View {
     let title: String
     let systemImage: String
     @Binding var text: String
-    var isSecure: Bool = false
+    var isSecure = false
     var contentType: UITextContentType?
     var keyboard: UIKeyboardType = .default
 
@@ -15,7 +15,7 @@ struct LedgerTextField: View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(focused ? Theme.accentBright : Theme.textTertiary)
+                .foregroundStyle(focused ? Theme.accent : Theme.textTertiary)
                 .frame(width: 22)
 
             Group {
@@ -32,7 +32,7 @@ struct LedgerTextField: View {
             .keyboardType(keyboard)
             .font(.body)
             .foregroundStyle(Theme.textPrimary)
-            .tint(Theme.accentBright)
+            .tint(Theme.accent)
 
             if isSecure {
                 Button {
@@ -47,15 +47,11 @@ struct LedgerTextField: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 56)
-        .background {
-            RoundedRectangle(cornerRadius: Theme.radiusMedium, style: .continuous)
-                .fill(Theme.surface)
-        }
+        .frame(height: 54)
+        .glassEffect(.regular.tint(Theme.glassTint), in: .rect(cornerRadius: Theme.radiusMedium))
         .overlay {
             RoundedRectangle(cornerRadius: Theme.radiusMedium, style: .continuous)
-                .strokeBorder(
-                    focused ? Theme.accentBright.opacity(0.8) : Theme.hairline, lineWidth: 1)
+                .strokeBorder(Theme.accent.opacity(focused ? 0.7 : 0), lineWidth: 1)
         }
         .animation(Motion.snappy, value: focused)
     }

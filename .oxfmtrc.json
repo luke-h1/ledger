@@ -17,6 +17,8 @@
     "dist",
     "build",
     "coverage",
-    "gen"
+    "gen",
+    "**/schema.d.ts",
+    "api/openapi.json"
   ]
 }

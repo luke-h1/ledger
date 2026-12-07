@@ -84,7 +84,7 @@ public actor EventService {
 
     private func yield(text: String) {
         guard let data = text.data(using: .utf8),
-            let event = try? JSONCoding.decoder().decode(UserEvent.self, from: data)
+            let event = try? UserEvent.decode(data)
         else {
             return
         }

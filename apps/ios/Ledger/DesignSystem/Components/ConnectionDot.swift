@@ -9,7 +9,7 @@ struct ConnectionDot: View {
     private var color: Color {
         switch state {
         case .connected: return Theme.positive
-        case .connecting: return Theme.accentBright
+        case .connecting: return Theme.accent
         case .disconnected: return Theme.textTertiary
         }
     }
@@ -21,11 +21,12 @@ struct ConnectionDot: View {
         case .disconnected: return "Offline"
         }
     }
+
     var body: some View {
         HStack(spacing: 6) {
             Circle()
                 .fill(color)
-                .frame(width: 7, height: 7)
+                .frame(width: 6, height: 6)
                 .scaleEffect(pulse && state == .connected ? 1.5 : 1)
                 .opacity(pulse && state == .connected ? 0.4 : 1)
 
@@ -34,9 +35,8 @@ struct ConnectionDot: View {
                 .foregroundStyle(Theme.textSecondary)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+        .padding(.vertical, 6)
+        .glassEffect(.regular.tint(Theme.glassTint), in: .capsule)
         .animation(Motion.snappy, value: state)
         .onAppear {
             guard !reduceMotion else { return }

@@ -9,14 +9,14 @@ public struct User: Codable, Sendable, Identifiable, Hashable {
     public var isAdmin: Bool { scope == "admin" }
 }
 
-public struct Session: Codable, Sendable, Hashable {
+public struct Session: Sendable, Hashable {
     public let accessToken: String
     public let tokenType: String
     public let expiresIn: Int
     public let user: User
 }
 
-public struct Asset: Codable, Sendable, Identifiable, Hashable {
+public struct Asset: Sendable, Identifiable, Hashable {
     public let id: String
     public let symbol: String
     public let name: String
@@ -27,7 +27,7 @@ public struct Asset: Codable, Sendable, Identifiable, Hashable {
     public let mintedTotal: String?
 }
 
-public struct Balance: Codable, Sendable, Identifiable, Hashable {
+public struct Balance: Sendable, Identifiable, Hashable {
     public let accountId: String
     public let assetId: String
     public let amount: Money
@@ -37,7 +37,7 @@ public struct Balance: Codable, Sendable, Identifiable, Hashable {
     public var id: String { accountId + ":" + assetId }
 }
 
-public struct Transfer: Codable, Sendable, Identifiable, Hashable {
+public struct Transfer: Sendable, Identifiable, Hashable {
     public let id: String
     public let userId: String?
     public let assetId: String
@@ -52,7 +52,7 @@ public struct Transfer: Codable, Sendable, Identifiable, Hashable {
     public var date: Date? { createdAt.flatMap(parseTimestamp) }
 }
 
-public struct JournalEntry: Codable, Sendable, Identifiable, Hashable {
+public struct JournalEntry: Sendable, Identifiable, Hashable {
     public let id: String
     public let sequence: Int64
     public let transferId: String?
@@ -65,7 +65,7 @@ public struct JournalEntry: Codable, Sendable, Identifiable, Hashable {
     public var date: Date? { createdAt.flatMap(parseTimestamp) }
 }
 
-public struct Price: Codable, Sendable, Identifiable, Hashable {
+public struct Price: Sendable, Identifiable, Hashable {
     public let assetId: String
     public let quote: String
     public let price: Money
@@ -85,7 +85,7 @@ public struct Position: Codable, Sendable, Identifiable, Hashable {
     public var id: String { assetId }
 }
 
-public struct Withdrawal: Codable, Sendable, Identifiable, Hashable {
+public struct Withdrawal: Sendable, Identifiable, Hashable {
     public let id: String
     public let userId: String?
     public let assetId: String
@@ -98,7 +98,7 @@ public struct Withdrawal: Codable, Sendable, Identifiable, Hashable {
     public let fee: Money?
 }
 
-public struct Deposit: Codable, Sendable, Identifiable, Hashable {
+public struct Deposit: Sendable, Identifiable, Hashable {
     public let id: String
     public let userId: String?
     public let assetId: String
@@ -111,7 +111,7 @@ public struct Deposit: Codable, Sendable, Identifiable, Hashable {
     public let ledgerSequence: Int64?
 }
 
-public struct LedgerDocument: Codable, Sendable, Identifiable, Hashable {
+public struct LedgerDocument: Sendable, Identifiable, Hashable {
     public let id: String
     public let userId: String?
     public let type: String
@@ -122,7 +122,7 @@ public struct LedgerDocument: Codable, Sendable, Identifiable, Hashable {
     public let createdAt: String?
 }
 
-public struct UserEvent: Codable, Sendable, Identifiable, Hashable {
+public struct UserEvent: Sendable, Identifiable, Hashable {
     public let id: String
     public let userId: String?
     public let sequence: Int64

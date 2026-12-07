@@ -103,7 +103,7 @@ public actor AuthCoordinator {
         guard (200...299).contains(response.statusCode) else {
             throw Self.problem(data: data, status: response.statusCode)
         }
-        let session = try JSONCoding.decoder().decode(Session.self, from: data)
+        let session = try Session.decode(data)
         accessToken = session.accessToken
         currentUser = session.user
         persist()
@@ -138,7 +138,7 @@ public actor AuthCoordinator {
         return APIError(status: status, title: "Error", detail: "")
     }
 
-    /// MARK: cookies
+    // MARK: - Cookies
     private var cookieStorage: HTTPCookieStorage {
         http.session.configuration.httpCookieStorage ?? .shared
     }

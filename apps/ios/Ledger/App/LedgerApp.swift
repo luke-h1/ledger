@@ -1,21 +1,24 @@
-import SwiftUI
 import LedgerKit
-import Inject
+import SwiftUI
 
 @main
 struct LedgerApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(model)
+                .preferredColorScheme(.dark)
+                .task {
+                    #if DEBUG
+                        if ProcessInfo.processInfo.arguments.contains("--demo") {
+                            model.seedDemo()
+                            return
+                        }
+                    #endif
+                    await model.start()
+                }
         }
-    }
-}
-
-struct RootView: View {
-    @ObserveInjection private var inject
-
-    var body: some View {
-        Text("Ledger \(LedgerKit.version)")
-            .enableInjection()
     }
 }

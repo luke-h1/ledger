@@ -5,9 +5,10 @@
 # running app with state preserved, no relaunch.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/_sim.sh
 
 scheme=Ledger
-device='iPhone 18 Pro'
+device=''
 mode=reload
 
 usage() {
@@ -33,20 +34,18 @@ while (( $# )); do
   shift
 done
 
-udid=$(xcrun simctl list devices available | grep -F "$device (" | head -1 | grep -oE '[0-9A-Fa-f-]{36}')
-if [[ -z "${udid:-}" ]]; then
-  echo "no available simulator named '$device'. list with: xcrun simctl list devices available" >&2
-  exit 1
-fi
+resolve_sim "$device" || { echo "no available iPhone simulator. list: xcrun simctl list devices available" >&2; exit 1; }
+udid=$SIM_UDID
+echo "simulator: $SIM_NAME ($udid)"
 
 build() {
   xcodegen generate >/dev/null
   local log; log=$(mktemp -t ledger-run)
   if command -v xcbeautify >/dev/null 2>&1; then
-    xcodebuild -project Ledger.xcodeproj -scheme "$scheme" -configuration Debug \
+    xcodebuild -project Ledger.xcodeproj -scheme "$scheme" -configuration Debug -skipPackagePluginValidation \
       -destination "id=$udid" build | tee "$log" | xcbeautify
   else
-    xcodebuild -project Ledger.xcodeproj -scheme "$scheme" -configuration Debug \
+    xcodebuild -project Ledger.xcodeproj -scheme "$scheme" -configuration Debug -skipPackagePluginValidation \
       -destination "id=$udid" build | tee "$log"
   fi
   command -v xcode-build-server >/dev/null 2>&1 && xcode-build-server parse -a -o .compile "$log" || true
@@ -54,7 +53,7 @@ build() {
 }
 
 product() {
-  local s; s=$(xcodebuild -project Ledger.xcodeproj -scheme "$scheme" -configuration Debug \
+  local s; s=$(xcodebuild -project Ledger.xcodeproj -scheme "$scheme" -configuration Debug -skipPackagePluginValidation \
     -destination "id=$udid" -showBuildSettings 2>/dev/null)
   local dir name
   dir=$(echo "$s" | awk -F' = ' '/ BUILT_PRODUCTS_DIR = /{print $2; exit}')
@@ -69,7 +68,7 @@ launch() {
   open -a Simulator --args -CurrentDeviceUDID "$udid"
   xcrun simctl install "$udid" "$app"
   xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" >/dev/null
-  echo "launched $bundle_id on $device"
+  echo "launched $bundle_id on $SIM_NAME"
 }
 
 build

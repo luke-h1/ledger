@@ -17,7 +17,7 @@ const refreshCookieName = "refresh_token"
 type credentials struct {
 	Email       string `json:"email"`
 	Password    string `json:"password"`
-	DisplayName string `json:"display_name"`
+	DisplayName string `json:"display_name,omitempty"`
 }
 
 func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +86,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := res.GetProfile()
-	writeJSON(w, http.StatusOK, map[string]string{"id": p.GetUserId(), "email": p.GetEmail(), "display_name": p.GetDisplayName(), "scope": p.GetScope()})
+	writeJSON(w, http.StatusOK, userBody{ID: p.GetUserId(), Email: p.GetEmail(), DisplayName: p.GetDisplayName(), Scope: p.GetScope()})
 }
 
 func (s *Server) provision(ctx context.Context, token *ledgerv1.TokenPair) {
@@ -118,12 +118,12 @@ func (s *Server) provision(ctx context.Context, token *ledgerv1.TokenPair) {
 
 func (s *Server) writeSession(w http.ResponseWriter, code int, token *ledgerv1.TokenPair) {
 	s.setRefreshCookie(w, token.GetRefreshToken(), int(s.RefreshTTL.Seconds()))
-	writeJSON(w, code, map[string]any{
-		"access_token": token.GetAccessToken(),
-		"token_type":   token.GetTokenType(),
-		"expires_in":   token.GetExpiresIn(),
-		"user": map[string]string{
-			"id": token.GetUserId(), "email": token.GetEmail(), "display_name": token.GetDisplayName(), "scope": token.GetScope(),
+	writeJSON(w, code, sessionBody{
+		AccessToken: token.GetAccessToken(),
+		TokenType:   token.GetTokenType(),
+		ExpiresIn:   token.GetExpiresIn(),
+		User: userBody{
+			ID: token.GetUserId(), Email: token.GetEmail(), DisplayName: token.GetDisplayName(), Scope: token.GetScope(),
 		},
 	})
 }

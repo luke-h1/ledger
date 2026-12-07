@@ -42,6 +42,9 @@ type Server struct {
 	schemaOnce  sync.Once
 	gqlSchema   graphql.Schema
 	gqlErr      error
+	specOnce    sync.Once
+	spec        []byte
+	specErr     error
 }
 
 func (s *Server) Router() chi.Router {
@@ -54,6 +57,8 @@ func (s *Server) Router() chi.Router {
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
+	r.Get("/openapi.json", s.openAPI)
+	r.Get("/docs", s.docs)
 	r.Get("/v1/prices", s.listPrices)
 	r.Get("/v1/prices/{asset}", s.getPrice)
 	r.Get("/v1/assets", s.listAssets)
@@ -152,7 +157,7 @@ func (s *Server) purgeCache(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"purged": true, "keys": keys})
+	writeJSON(w, http.StatusOK, purgeResult{Purged: true, Keys: keys})
 }
 
 func (s *Server) allAssets(ctx context.Context) ([]*ledgerv1.Asset, error) {
